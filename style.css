@@ -45,11 +45,7 @@ body {
 	margin-bottom: 10px;
 }
 
-.character-status {
-	font-size: 14px;
-	margin-bottom: 5px;
-}
-
+.character-status,
 .character-species {
 	font-size: 14px;
 	margin-bottom: 5px;

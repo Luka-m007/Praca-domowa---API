@@ -1,14 +1,3 @@
-// Zadanie polega na stworzeniu aplikacji webowej wykorzystującej publiczne API "Rick and Morty" do wyświetlania listy postaci w formie kafelków. Aplikacja ma umożliwiać użytkownikowi filtrowanie postaci według nazwy, statusu życia (żywy/martwy/nieznany), a także przeglądanie wyników za pomocą paginacji. Celem tego zadania jest rozwijanie umiejętności pracy z zewnętrznymi API.
-
-// **Zadanie obejmuje następujące wytyczne:**
-
-// - Dla każdej postaci należy przygotować odpowiedni kafelek, który będzie zawierał grafikę, nazwę, status oraz gatunek postaci.
-// - Należy dodać mechanizm paginacji, który umożliwi użytkownikowi przeglądanie listy postaci. Użytkownik będzie mógł nawigować do następnej i poprzedniej strony wyników za pomocą przycisków. Paginacja powinna znajdować się pod kafelkami z postaciami.
-// - W aplikacji należy umieścić pole wyszukiwania, które pozwoli użytkownikom filtrować postacie po nazwie. Wyszukiwanie powinno być dynamiczne, co oznacza, że wyniki wyświetlania będą aktualizowane w miarę wpisywania tekstu. Każda zmiana w wyszukiwarce powinna skutkować wysłaniem nowego zapytania do bazy i zwróceniem tylko tych danych, które spełniają określone kryteria.
-// - Dodaj trzy przyciski radio, które umożliwią filtrowanie postaci według ich statusu. Domyślnie filtr statusu będzie ustawiony na "żywy" (alive). Przełączanie między różnymi statusami powinno spowodować wyświetlanie tylko tych postaci, które mają określony status.
-// - Wszystkie dane powinny być pobierane z backendu i bezpośrednio wyświetlane. Nie przetwarzamy żadnych danych na froncie, a jedynie pobieramy je z API i prezentujemy użytkownikowi.
-// - W przypadku, gdy wyniki nie spełnią kryteriów wyszukiwania należy wyświetlić komunikat “Nie znaleziono postaci spełniających kryteria wyszukiwania.”
-
 let currentPage = 1
 let currentName = ''
 let currentStatus = 'alive'
@@ -18,6 +7,84 @@ const searchInput = document.getElementById('searchInput')
 const radioButtons = document.querySelectorAll('input[name="status"]')
 const prevButton = document.getElementById('prevButton')
 const nextButton = document.getElementById('nextButton')
-const charactersContainer = document.querySelector('.container')
 
+async function fetchCharacters(page, name, status) {
+	try {
+		const response = await fetch(`${BASE_URL}/?page=${page}&name=${name}&status=${status}`)
+		if (!response.ok) {
+			throw new Error(`HTTP error! status: ${response.status}`)
+		}
+		const data = await response.json()
+		return data
+	} catch (error) {
+		console.error('Wystąpił błąd podczas pobierania postaci:', error)
+	}
+}
 
+function createImgCard(character) {
+	const card = document.createElement('div')
+	card.classList.add('character-card')
+
+	const img = document.createElement('img')
+	img.classList.add('character-image')
+	img.src = character.image
+	img.alt = character.name
+
+	const name = document.createElement('h3')
+	name.classList.add('character-name')
+	name.textContent = character.name
+
+	const status = document.createElement('p')
+	status.classList.add('character-status')
+	status.textContent = `Status: ${character.status}`
+
+	const species = document.createElement('p')
+	species.classList.add('character-species')
+	species.textContent = `Gatunek: ${character.species}`
+
+	card.append(img, name, status, species)
+	return card
+}
+
+function renderCharacters(data) {
+	const charactersContainer = document.querySelector('.container')
+	if (data && data.results) {
+		charactersContainer.innerHTML = ''
+		data.results.forEach(element => {
+			charactersContainer.appendChild(createImgCard(element))
+		})
+	} else {
+		charactersContainer.innerHTML = '<p>Nie znaleziono postaci spełniających kryteria wyszukiwania.</p>'
+	}
+}
+
+async function loadCharacters() {
+	const data = await fetchCharacters(currentPage, currentName, currentStatus)
+	renderCharacters(data)
+}
+
+loadCharacters()
+
+searchInput.addEventListener('input', event => {
+	currentName = event.target.value
+	currentPage = 1
+	loadCharacters()
+})
+
+radioButtons.forEach(radio => {
+	radio.addEventListener('change', event => {
+		currentStatus = event.target.value
+		currentPage = 1
+		loadCharacters()
+	})
+})
+
+prevButton.addEventListener('click', () => {
+	currentPage--
+	loadCharacters()
+})
+
+nextButton.addEventListener('click', () => {
+	currentPage++
+	loadCharacters()
+})
